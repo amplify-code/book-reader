@@ -64,10 +64,24 @@ function drawPage(p) {
             'Blue boxes are link hotspots:',
             'GoTo links turn the page,',
             'URI links open a new tab.',
-            'Scroll or pinch to zoom.',
+            'Scroll or pinch to zoom deep.',
             'Swipe or use the arrows to turn.',
         ].forEach((line, i) => parts.push(text(160, 640 + i * 140, 80, line)));
-        const box = linkBox(160, 1650, PAGE_WIDTH - 320, 200, 'Open the Vue docs ↗', {
+        // A trail of ever-smaller text around one point, for trying deep zoom.
+        // On a page drawn ~800px tall, 1 unit ≈ 0.32px at 1×, so each tier is
+        // sized to read at ~10–15px at the zoom level it names.
+        const cx = 1200;
+        const cy = 1580;
+        const mid = 'text-anchor="middle"';
+        parts.push(text(cx, cy - 60, 44, 'Zoom into the dot', `${mid} fill="#555"`));
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="24" fill="hsl(${hue} 30% 75%)"/>`);
+        parts.push(text(cx, cy - 6, 5, '8× · keep going, into the dot', mid));
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="3" fill="hsl(${hue} 30% 60%)"/>`);
+        parts.push(text(cx, cy - 0.9, 1.2, '32× · the default max. Pick ∞ to go deeper', mid));
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="0.35" fill="hsl(${hue} 30% 45%)"/>`);
+        parts.push(text(cx, cy - 0.08, 0.15, '200× · nearly there', mid));
+        parts.push(text(cx, cy + 0.015, 0.04, '1000× · the bottom', `${mid} fill="#fff"`));
+        const box = linkBox(160, 1780, PAGE_WIDTH - 320, 200, 'Open the Vue docs ↗', {
             type: 'URI',
             destination: 'https://vuejs.org',
         });

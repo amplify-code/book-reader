@@ -103,10 +103,21 @@ const pageImageUrl = (p) => `/books/my-book/pages/${p}`;
 | `page` | `Number` | `1` | Current 1-indexed page. Use with `v-model:page`. |
 | `overlayColour` | `String` | `'#ffffff00'` | CSS colour drawn over the pages as a reading overlay. |
 | `grayscale` | `Boolean` | `false` | Render the pages in grayscale. |
+| `maxZoom` | `Number` | `32` | Deepest scroll/pinch zoom, as a multiple of fit-to-page. `Infinity` lifts the limit (capped at 1000× for rendering stability). |
 
 Setting `page` (via `v-model` or directly) animates to that page, so the host's
 own page input, contents list or search results just assign to it — or call
 `goToPage()`.
+
+### Zooming
+
+Scroll and pinch zoom by a constant ratio per step, so zooming feels the same at
+1× as at 500×. Double-click or double-tap toggles between fit-to-page and 4×.
+Zoom is a CSS transform over ordinary `<img>` pages, so how much detail deep
+zoom shows depends on the image and the browser. Raster pages blur beyond their
+native resolution. SVG pages stay sharp in Chrome, which redraws them at the
+zoomed size, but Safari enlarges the image it has already drawn, so they blur
+there too.
 
 ## Events
 
