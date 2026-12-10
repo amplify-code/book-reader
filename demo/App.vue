@@ -9,6 +9,8 @@ const spread = ref(1);
 const zoomed = ref(false);
 const grayscale = ref(false);
 const overlayColour = ref('#ffffff00');
+const maxZoom = ref(32);
+const maxZooms = [4, 32, 200, Infinity];
 const log = ref([]);
 
 const overlays = [
@@ -68,6 +70,13 @@ const onPageInput = (e) => {
             </label>
 
             <label class="flex items-center gap-1">
+                Max zoom
+                <select v-model="maxZoom" class="rounded bg-stone-700 px-2 py-1">
+                    <option v-for="z in maxZooms" :key="z" :value="z">{{ z === Infinity ? '∞' : z + '×' }}</option>
+                </select>
+            </label>
+
+            <label class="flex items-center gap-1">
                 <input v-model="grayscale" type="checkbox"> Grayscale
             </label>
         </header>
@@ -82,6 +91,7 @@ const onPageInput = (e) => {
                 :page-image-url="pageImageUrl"
                 :overlay-colour="overlayColour"
                 :grayscale="grayscale"
+                :max-zoom="maxZoom"
                 @page-change="(p) => record('page-change', p)"
                 @page-view="(p) => record('page-view', p)"
                 @link-click="(l) => record('link-click', { type: l.type, destination: l.destination })"
