@@ -26,6 +26,21 @@ content: [
 ],
 ```
 
+## Demo
+
+A standalone demo lives in [`demo/`](demo/). It has its own toolbar, an event
+log and a generated 24-page sample book with `GoTo` and `URI` link hotspots, so
+it needs no image assets:
+
+```bash
+npm install
+npm run demo
+```
+
+`npm run build:demo` builds a static copy into `demo/dist/`. The demo imports
+`@amplify-code/book-reader`, which a Vite alias points at the local `src/`, so
+edits to the component hot-reload.
+
 ## Install
 
 ```bash
