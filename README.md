@@ -26,6 +26,30 @@ content: [
 ],
 ```
 
+### Vite
+
+With Vite, add pan-z to `optimizeDeps.include` in `vite.config.js`:
+
+```js
+export default defineConfig({
+    optimizeDeps: {
+        include: ['@amplify-code/book-reader > @thesoulfresh/pan-z'],
+    },
+    // …
+});
+```
+
+The dev server needs this; production builds work without it. The package
+ships uncompiled `.vue` source, so Vite's dependency scan never sees the
+component import pan-z and doesn't pre-bundle it. pan-z is published only as
+a UMD bundle, so served as-is it has no default export, and zoom silently does
+nothing (the console shows `Class extends value undefined is not a
+constructor`).
+
+pan-z is imported dynamically in `onMounted` because it reads `window` as
+soon as it loads. Importing it statically would break server-side rendering,
+and it wouldn't fix the dev server either.
+
 ## Demo
 
 A standalone demo lives in [`demo/`](demo/). It has its own toolbar, an event
