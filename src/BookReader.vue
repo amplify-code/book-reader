@@ -52,6 +52,15 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    /**
+     * Deepest zoom allowed by scroll/pinch, as a multiple of fit-to-page.
+     * `Infinity` removes the limit, up to the browser's practical ceiling
+     * (MAX_SAFE_ZOOM).
+     */
+    maxZoom: {
+        type: Number,
+        default: 32,
+    },
 });
 
 const emit = defineEmits([
@@ -99,6 +108,17 @@ const isZoomed = ref(false);
  * null until then; zoom and pan are unavailable for that brief window.
  */
 let pz = null;
+
+/**
+ * Beyond this scale, transforms lose float precision and browsers struggle to
+ * render the layer, so an unlimited `maxZoom` is capped here.
+ */
+const MAX_SAFE_ZOOM = 1000;
+
+/** Scale a double-tap/double-click zooms to from fit-to-page. */
+const DOUBLE_TAP_ZOOM = 4;
+
+const effectiveMaxZoom = () => Math.max(1, Math.min(props.maxZoom, MAX_SAFE_ZOOM));
 
 let touchStartX = 0;
 let touchStartY = 0;
@@ -340,6 +360,15 @@ const resetZoom = () => {
 watch(isZoomed, (value) => emit('zoom-change', value));
 watch(pagesToDisplay, (value) => emit('spread-change', value));
 
+watch(
+    () => props.maxZoom,
+    () => {
+        if (pz) {
+            pz.maxZoom = effectiveMaxZoom();
+        }
+    }
+);
+
 // Jump when the host changes the page externally (e.g. its own page input).
 watch(
     () => props.page,
@@ -372,12 +401,41 @@ onMounted(async () => {
 
     const { default: PanZ } = await import('@thesoulfresh/pan-z');
 
+    /**
+     * pan-z adds each wheel/pinch step to the scale linearly, so every step
+     * zooms by the same absolute amount: fine up to 4x, but reaching deep
+     * zoom would take hundreds of steps. This turns each step into a constant
+     * zoom ratio instead, so zooming feels the same at 1x and at 500x.
+     */
+    class DeepPanZ extends PanZ {
+        onGestureChange(gesture) {
+            const { dz = 0 } = gesture;
+            if (dz && this._zoomSpeed) {
+                const z = this._z;
+                const target = z * Math.exp(-dz * this._zoomSpeed);
+                // pan-z applies `z - dz * zoomSpeed`; solve for the dz that lands on target.
+                gesture = { ...gesture, dz: (z - target) / this._zoomSpeed };
+            }
+            return super.onGestureChange(gesture);
+        }
+
+        // pan-z toggles between minZoom and maxZoom, which with a deep
+        // maxZoom would jump straight to it. Toggle 1x <-> 4x instead.
+        onDoubleClick({ px0, py0 }) {
+            if (!this._zoomEnabled) {
+                return;
+            }
+            const target = this._z > 1.01 ? this.minZoom : Math.min(DOUBLE_TAP_ZOOM, this.maxZoom);
+            this.zoomBy((this._z - target) / this._zoomSpeed, px0, py0, true);
+        }
+    }
+
     // The component may have been unmounted while the import resolved.
     if (!container.value) {
         return;
     }
 
-    pz = new PanZ({ minZoom: 1, bounds: 0.1, panEnabled: false });
+    pz = new DeepPanZ({ minZoom: 1, maxZoom: effectiveMaxZoom(), bounds: 0.1, panEnabled: false });
     pz.init(container.value);
     pz.on('end', () => {
         if (pz.scale == 1) {
